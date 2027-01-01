@@ -16,7 +16,7 @@ Both decoders are built from convolutions. What differs is how they use them:
 ![Phases on a circle gather on two sides, line up as a grid, and drive a Neural ODE that draws an image](results/figures/hero.gif)
 
 *Each dot is an oscillator, placed and colored by its phase. The final phases are laid out as a
-grid and drive the Neural ODE. These samples are hand-picked; typical ones are
+grid, by the part of the image they feed, and drive the Neural ODE. These samples are hand-picked; typical ones are
 [below](#how-it-works). [Sharper video](results/figures/hero.mp4).*
 
 ## Results
@@ -37,9 +37,16 @@ one. Its FID is twice as high, and it needs over six times more arithmetic.
 feature space. "Right class" is how often a classifier fitted to real photos recognizes the class
 that was asked for.*
 
-On a regular computer, the conventional decoder is the better choice. The motivation is analog
-hardware, which can follow a differential equation without computing each step. If the decoder is
-one too, then in principle the whole generator could run there. That is not tested here.
+On a regular computer, the conventional decoder is the better choice. There are two reasons to
+explore continuous-time models anyway:
+
+- **Analog hardware** can follow a differential equation without computing each step. If the decoder
+  is one too, then in principle the whole generator could run there. That is not tested here.
+- **Looped transformers**, which reuse one block to gain depth without adding parameters, are
+  [increasingly successful](https://arxiv.org/abs/2502.05171). A residual loop has the form of an
+  Euler step, so more loops are analogous to a longer integration. They share a risk too: running
+  past the trained depth [can hurt](https://arxiv.org/abs/2610.14456), as it does
+  [here](#training).
 
 ## How it works
 
@@ -78,6 +85,15 @@ standard backpropagation through every Euler step of both systems.
 *Left: distance to real photos, for training and validation. Right: the loss, which rescales
 itself at every step and so is a poor guide to quality.*
 
+We chose the design by first training four Neural ODE decoders and the conventional one at two
+learning rates, for 300 steps each:
+
+![Parallel coordinates of the pilot runs](results/figures/parallel_coordinates.png)
+
+*Each line is one run, from its settings on the left to its distance from real photos on the right,
+where lower is better. Multiscale was the best Neural ODE, and every decoder did better at the
+higher learning rate.*
+
 <details>
 <summary><b>How the model was chosen</b>: 10 pilot runs, a semifinal and a final</summary>
 
@@ -86,8 +102,6 @@ Each stage picks by validation distance only.
 1. **Pilot:** four Neural ODE decoders and the conventional one, at two learning rates, 300 steps each.
 2. **Semifinal:** the best three Neural ODE decoders and the conventional one, 1,000 steps each.
 3. **Final:** the best Neural ODE decoder and the conventional one, 4,000 steps each.
-
-![Parallel coordinates of the pilot runs](results/figures/parallel_coordinates.png)
 
 ![Pilot loss curves](results/figures/pilot_curves.png)
 

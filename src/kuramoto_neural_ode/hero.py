@@ -34,7 +34,7 @@ SPREAD, OSCILLATE, PAUSE, ARRANGE, DECODE, ADMIRE, FADE = 0.5, 2.8, 0.4, 1.0, 2.
 OSCILLATOR_ODE = (
     r"\dot{\theta}_i = \omega_i + \sum_j K_{ij}\,\sin(\theta_j - \theta_i) + \mathrm{class\ drive}"
 )
-DECODER_ODE = r"\tau\,\dot{u} = -u + W * \tanh(u) + b + \mathrm{phases}"
+DECODER_ODE = r"\tau\,\dot{u} = -u + W * \tanh(u) + b + I(\theta)"
 
 
 def _ease(x: float) -> float:
@@ -156,10 +156,17 @@ def draw_frame(
     centre = np.array([LEFT + PANEL / 2, TOP + PANEL / 2])
     decoding = arranged >= 1
 
-    words = ("Coupled oscillators", f"1,024 phases, steered towards “{name}”")
+    words = ("Coupled oscillators", f"1,024 phases, steered toward “{name}”")
     _side(image, LEFT, words, OSCILLATOR_ODE, clocks[0], not decoding)
     words = ("Neural ODE decoder", "The final phases drive a field of pixels")
     _side(image, RIGHT, words, DECODER_ODE, clocks[1], decoding)
+    if arranged == 0:
+        note = "Angle and color show each phase, relative to the average. Radius has no meaning."
+    elif not decoding:
+        note = "The same phases, rearranged by the part of the image they feed."
+    else:
+        note = "The phases are now a fixed input I, and the image is integrated from blank."
+    draw.text((LEFT, HEIGHT - 34), note, fill=SOFT, font=_font(21), anchor="lm")
     corner = (WIDTH - 40, HEIGHT - 34)
     draw.text(corner, "hand-picked samples", fill=SOFT, font=_font(18), anchor="rm")
     middle, y = (LEFT + PANEL + RIGHT) // 2, TOP + PANEL // 2
@@ -185,6 +192,11 @@ def draw_frame(
     canvas = np.asarray(image).astype(np.float32)
     marks = circle + move * (grid - circle)
     _splat(canvas, marks, phase_rgb(phases), 4.5 + move * (CELL / 2 - 4.5), move)
+    if decoding:  # outline the 4x4 sites that the decoder reads
+        for k in range(1, 4):
+            x, y = LEFT + k * PANEL // 4, TOP + k * PANEL // 4
+            canvas[TOP : TOP + PANEL, x - 2 : x + 2] = BACKGROUND
+            canvas[y - 2 : y + 2, LEFT : LEFT + PANEL] = BACKGROUND
     return Image.fromarray(canvas.round().astype(np.uint8))
 
 

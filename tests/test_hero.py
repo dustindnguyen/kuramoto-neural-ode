@@ -21,4 +21,5 @@ def test_arranged_oscillators_fill_the_panel():
     frame = np.asarray(draw_frame(np.zeros(1024), black, "cat", (1, 0), arranged=1))
     assert frame.shape == (HEIGHT, WIDTH, 3)
     panel = frame[TOP : TOP + PANEL, LEFT : LEFT + PANEL].astype(int)
-    assert np.ptp(panel, axis=(0, 1)).max() <= 1  # equal phases: one flat colour, no gaps
+    site = panel[4 : PANEL // 4 - 4, 4 : PANEL // 4 - 4]
+    assert np.ptp(site, axis=(0, 1)).max() <= 1  # equal phases: one flat colour, no gaps
