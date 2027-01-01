@@ -22,7 +22,6 @@ train:            ## Pilot every decoder, then train the best ones (resumes if i
 
 evaluate:         ## Score the final models
 	$(BIN)/python -m kuramoto_neural_ode.evaluate
-	$(BIN)/python -m kuramoto_neural_ode.integration
 
 report:           ## Rebuild the figures and the README tables
 	$(BIN)/python -m kuramoto_neural_ode.report
@@ -36,5 +35,4 @@ smoke:            ## Exercise the whole pipeline briefly, without touching resul
 	$(BIN)/python -m kuramoto_neural_ode.train --stage semifinal --steps 10 --checkpoints $(SMOKE)/weights --results $(SMOKE)/results
 	$(BIN)/python -m kuramoto_neural_ode.train --stage final --steps 10 --checkpoints $(SMOKE)/weights --results $(SMOKE)/results
 	$(BIN)/python -m kuramoto_neural_ode.evaluate --num-samples 500 --checkpoints $(SMOKE)/weights --results $(SMOKE)/results
-	$(BIN)/python -m kuramoto_neural_ode.integration --checkpoints $(SMOKE)/weights --results $(SMOKE)/results
 	$(BIN)/python -m kuramoto_neural_ode.report --results $(SMOKE)/results --readme $(SMOKE)/README.md

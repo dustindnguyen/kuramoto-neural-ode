@@ -334,44 +334,6 @@ def animate_pipeline(frames: dict[str, np.ndarray], path: Path) -> None:
     _save_gif(movie, durations, path)
 
 
-def plot_integration(study: dict, path: Path) -> None:
-    """Show convergence of each method, and quality against integration time."""
-    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.1), gridspec_kw={"wspace": 0.28})
-    styles = {"euler": ("Euler", "#84b9f3", "o"), "heun": ("Heun", "#257de0", "s")}
-    styles["rk4"] = ("RK4", "#0e3d7e", "^")
-    for method, (name, color, marker) in styles.items():
-        rows = [r for r in study["steps"] if r["method"] == method]
-        steps, errors = [r["steps"] for r in rows], [100 * r["error"] for r in rows]
-        left.loglog(steps, errors, color=color, marker=marker, ms=6, lw=2)
-        left.annotate(
-            name, (steps[-1], errors[-1]), xytext=(8, 0), textcoords="offset points", va="center"
-        )
-    trained = study["trained_steps"]
-    left.axvline(trained, color=MUTED, lw=1, ls="--", zorder=0)
-    left.text(trained * 1.05, 45, "trained with\nEuler here", color=MUTED, fontsize=9, va="top")
-    ticks = [5, 10, 20, 40, 80, 160, 320]
-    left.set_xticks(ticks, labels=ticks)
-    left.minorticks_off()
-    left.set_xlim(4.3, 520)
-    left.set(xlabel="Steps", ylabel="Pixel error, % of range (log scale)")
-    left.set_title("Finer steps converge to one exact solution")
-
-    rows = study["duration"]
-    right.semilogy(
-        [r["duration"] for r in rows], [r["distance"] for r in rows],
-        color=ODE_COLOR, marker="o", ms=6, lw=2,
-    )  # fmt: skip
-    right.axvline(1, color=MUTED, lw=1, ls="--", zorder=0)
-    right.text(1.08, 0.6, "trained to\nstop here", color=MUTED, fontsize=9, va="top")
-    values = [0.02, 0.05, 0.1, 0.2, 0.5]
-    right.set_yticks(values, labels=values)
-    right.minorticks_off()
-    right.set(xlabel="Integration time t", ylabel="Distance to real photos (log scale)")
-    right.set_title("The image is best at the trained time")
-    fig.savefig(path)
-    plt.close(fig)
-
-
 def results_table(evaluation: dict, finals: list[dict]) -> str:
     """Markdown table of the final comparison."""
     variants = {r["name"]: _variant(r) for r in finals}
@@ -410,20 +372,6 @@ def semifinal_table(records: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def step_size_table(evaluation: dict) -> str:
-    """Markdown table of quality against the number of Euler steps."""
-    checks = evaluation["step_size_check"]
-    return "\n".join(
-        [
-            "| Euler steps | " + " | ".join(str(c["steps"]) for c in checks) + " |",
-            "| --- |" + " --- |" * len(checks),
-            "| Distance to real photos | "
-            + " | ".join(f"{c['distance']:.4f}" for c in checks)
-            + " |",
-        ]
-    )
-
-
 def fill_section(text: str, name: str, content: str) -> str:
     """Replace the text between `<!-- name:start -->` and `<!-- name:end -->`."""
     start, end = f"<!-- {name}:start -->", f"<!-- {name}:end -->"
@@ -442,7 +390,6 @@ def main() -> None:
 
     pilots, semifinals, finals = (load_records(args.results, stage) for stage in STAGES)
     evaluation = json.loads((args.results / "evaluation.json").read_text())
-    study = json.loads((args.results / "integration.json").read_text())
     frames = dict(np.load(args.results / "formation.npz"))
     figures = args.results / "figures"
     figures.mkdir(exist_ok=True)
@@ -450,7 +397,6 @@ def main() -> None:
     plot_pilot_curves(pilots, figures / "pilot_curves.png")
     plot_final_curves(finals, evaluation["un0_val_distance"], figures / "final_curves.png")
     plot_parallel_coordinates(pilots, figures / "parallel_coordinates.png")
-    plot_integration(study, figures / "integration.png")
     plot_formation(frames, figures / "formation.png")
     plot_settling(frames, figures / "settling.png")
     animate_pipeline(frames, figures / "pipeline.gif")
@@ -460,7 +406,6 @@ def main() -> None:
     readme = args.readme.read_text()
     readme = fill_section(readme, "results", results_table(evaluation, finals))
     readme = fill_section(readme, "semifinal", semifinal_table(semifinals))
-    readme = fill_section(readme, "step-size", step_size_table(evaluation))
     args.readme.write_text(readme)
     print(f"wrote {figures} and updated {args.readme}")
 

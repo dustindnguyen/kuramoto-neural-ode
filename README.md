@@ -48,8 +48,7 @@ explore continuous-time models anyway:
 - **Looped transformers**, which reuse one block to gain depth without adding parameters, are
   [increasingly successful](https://arxiv.org/abs/2502.05171). A residual loop has the form of an
   Euler step, so more loops are analogous to a longer integration. They share a risk too: running
-  past the trained depth [can hurt](https://arxiv.org/abs/2610.14456), as it does
-  [here](#training).
+  past the trained depth [can hurt](https://arxiv.org/abs/2610.14456).
 
 ## How it works
 
@@ -88,8 +87,15 @@ standard backpropagation through every Euler step of both systems.
 *Left: distance to real photos, for training and validation. Right: the loss, which rescales
 itself at every step and so is a poor guide to quality.*
 
-We chose the design by first training four Neural ODE decoders and the conventional one at two
-learning rates, for 300 steps each:
+We chose the design by first training five decoders at two learning rates, for 300 steps each:
+
+| Decoder | What it is |
+| --- | --- |
+| **Flat** | The simplest Neural ODE: one 32×32 grid, 16 channels per pixel, one convolution for `W` |
+| **Wide** | Flat, with 32 channels per pixel, so each pixel can store more |
+| **Deep** | Flat, with two convolutions and a tanh in between, for a more complex coupling |
+| **Multiscale** | Four coupled grids, 4×4 to 32×32: coarse ones for layout, fine ones for detail |
+| **Conventional** | Un-0's design, not an ODE: one pass through layers that upsample from 4×4 to 32×32 |
 
 ![Parallel coordinates of the pilot runs](results/figures/parallel_coordinates.png)
 
@@ -119,28 +125,6 @@ Each stage picks by validation distance only.
 
 *Flat*, *deep* and *wide* work at full resolution only. Multiscale was ahead of them in every
 stage, which suggests that building the image from coarse to fine matters.
-
-</details>
-
-<details>
-<summary><b>Is it really an ODE?</b> Yes, but tuned to the solver it was trained with</summary>
-
-![Error against number of steps for three methods, and quality against integration time](results/figures/integration.png)
-
-The trained model, integrated in other ways without retraining. Euler, Heun and RK4 all converge
-to the same solution, and Euler's error halves whenever the steps double, as theory predicts.
-Quality does not follow: the exact solution scores about 16% worse than the 20 Euler steps used in
-training. We backpropagate through the solver (no adjoint method), so the weights probably
-adapted to its error. The image is also a snapshot rather than a steady state, and integrating for longer
-degrades it.
-
-Quality with Euler, over the same total time:
-
-<!-- step-size:start -->
-| Euler steps | 20 | 40 | 80 | 160 |
-| --- | --- | --- | --- | --- |
-| Distance to real photos | 0.0193 | 0.0205 | 0.0214 | 0.0219 |
-<!-- step-size:end -->
 
 </details>
 
@@ -180,6 +164,8 @@ memory, in about 22 hours.
 
 - **Short training, one seed per run.** Both decoders were still improving during the last 1,000
   steps, and small differences may not be meaningful.
+- **One integration method.** The weights are learned together with 20 Euler steps and [may rely on
+  them](https://arxiv.org/abs/2007.15386), so the solver cannot simply be swapped after training. Comparing methods, step counts and tolerances fairly would mean training a model for each.
 - **The oscillators were pretrained with a conventional decoder**, which may favor that design.
 - **Validation and test share photos**, with different starting phases. FID uses the training
   photos.
@@ -213,7 +199,6 @@ src/kuramoto_neural_ode/
   dino.py        DINOv2 features and their gradients
   train.py       the three training stages
   evaluate.py    FID, step-size check, recordings for the animations
-  integration.py other step sizes, solvers and durations for the trained model
   report.py      figures and the tables in this README
   hero.py        the animation at the top
 ```
