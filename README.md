@@ -13,6 +13,9 @@ Both decoders are built from convolutions. What differs is how they use them:
 - The **Neural ODE decoder** (this project's) uses convolutions as the coupling in a differential
   equation, and integrates it in time with the same weights throughout.
 
+For a gentler introduction with more of the reasoning, see the
+[blog post](https://dustindnguyen.github.io/kuramoto-neural-ode/).
+
 ![Phases on a circle gather on two sides, line up as a grid, and drive a Neural ODE that draws an image](results/figures/hero.gif)
 
 *Each dot is an oscillator, placed and colored by its phase. The final phases are laid out as a
