@@ -1,0 +1,29 @@
+# The complete experiment. `make reproduce` runs it end to end.
+#
+# 1. pilot: every readout at every learning rate, briefly.
+# 2. semifinal: the best Neural ODEs and the conventional decoder, for longer. Each uses the
+#    learning rate that gave it the lowest validation distance in the pilot.
+# 3. final: the best Neural ODE of the semifinal and the conventional decoder, longer still.
+seed: 0
+learning_rates: [0.001, 0.003]
+steps: {pilot: 300, semifinal: 1000, final: 4000}
+semifinalists: 3    # Neural ODEs; the conventional decoder always takes part
+
+train:
+  oscillator_lr_scale: 0.1
+  classes_per_step: 4
+  generated: 64       # per class
+  real: 64            # per class, as in Un-0
+  gamma: 0.2          # as in Un-0
+  weight_decay: 0.001 # as in Un-0, per step at the peak learning rate
+  class_dropout: 0.1  # as in Un-0
+  pixel_weight: 0.004 # as in Un-0
+  log_every: 10
+  val_every: 50
+
+variants:
+  flat: {kind: pixel_field}
+  deep: {kind: pixel_field, coupling: deep}   # two-layer right-hand side
+  wide: {kind: pixel_field, channels: 32}     # twice the units per pixel
+  multiscale: {kind: multiscale_field}        # coupled 4x4 to 32x32 sheets
+  conv_decoder: {kind: conv_decoder}          # control: Un-0's architecture

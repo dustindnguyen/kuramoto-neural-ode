@@ -1,0 +1,14 @@
+# Exact runtime versions used to produce the committed results.
+# Compatible with Python 3.11 - 3.13.
+#
+# torch is held at 2.11 deliberately: the reference FID network is distributed as
+# TorchScript, and newer releases (2.16, for one) no longer ship `torch.jit.load`.
+torch==2.11.0
+numpy==2.4.6
+scipy==1.17.1
+matplotlib==3.11.2
+pillow==13.0.0
+PyYAML==6.0.5
+huggingface_hub==2.9.0
+tqdm==4.70.2
+imageio-ffmpeg==0.8.2

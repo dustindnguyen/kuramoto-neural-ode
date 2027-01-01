@@ -1,0 +1,54 @@
+{
+  "num_samples": 50000,
+  "environment": {
+    "device": "mps",
+    "platform": "Darwin-arm64",
+    "python": "3.13.3",
+    "torch": "2.11.0"
+  },
+  "un0_val_distance": 0.007732225116342306,
+  "models": {
+    "un0": {
+      "fid": 11.041854069618978,
+      "distance": 0.008749855682253838,
+      "class_accuracy": 0.9739999771118164,
+      "readout_params": 157795,
+      "readout_macs": 33914880,
+      "run": null
+    },
+    "ode": {
+      "fid": 35.67453124339454,
+      "distance": 0.019286932423710823,
+      "class_accuracy": 0.9240000247955322,
+      "readout_params": 159552,
+      "readout_macs": 221970432,
+      "run": "final-multiscale-lr0.003"
+    },
+    "conv": {
+      "fid": 17.68566897602227,
+      "distance": 0.01498733926564455,
+      "class_accuracy": 0.9350000023841858,
+      "readout_params": 157795,
+      "readout_macs": 33914880,
+      "run": "final-conv_decoder-lr0.003"
+    }
+  },
+  "step_size_check": [
+    {
+      "steps": 20,
+      "distance": 0.019286932423710823
+    },
+    {
+      "steps": 40,
+      "distance": 0.020542627200484276
+    },
+    {
+      "steps": 80,
+      "distance": 0.02142510749399662
+    },
+    {
+      "steps": 160,
+      "distance": 0.02191581018269062
+    }
+  ]
+}
