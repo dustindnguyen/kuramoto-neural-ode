@@ -33,6 +33,16 @@
       "run": "final-conv_decoder-lr0.003"
     }
   },
+  "original_oscillators": {
+    "ode": {
+      "distance": 0.020651552826166153,
+      "class_accuracy": 0.9470000267028809
+    },
+    "conv": {
+      "distance": 0.01592453569173813,
+      "class_accuracy": 0.9570000171661377
+    }
+  },
   "step_size_check": [
     {
       "steps": 20,

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -82,6 +83,15 @@ def step_size_check(model: Generator, validate: Validator) -> list[dict[str, flo
         }
         for factor in REFINEMENTS
     ]
+
+
+def with_original_oscillators(model: Generator, un0: Un0Generator) -> Callable:
+    """Return a generator that feeds Un-0's released oscillators to a trained readout.
+
+    Training fine-tunes the oscillators together with the readout. This shows whether the
+    readout also works on the phases exactly as Un-0 produces them.
+    """
+    return lambda phases, labels: model.readout(un0.features(phases, labels))
 
 
 def phase_map(phases: Tensor) -> Tensor:
@@ -198,6 +208,12 @@ def main() -> None:
         "environment": provenance(device),
         "un0_val_distance": validate(un0, un0.state_dim),
         "models": rows,
+        "original_oscillators": {
+            name: validate.measure(
+                with_original_oscillators(models[name], un0), un0.state_dim, TEST_SEED
+            )
+            for name in chosen
+        },
         "step_size_check": step_size_check(models["ode"], validate),
     }
     (args.results / "evaluation.json").write_text(json.dumps(summary, indent=2) + "\n")

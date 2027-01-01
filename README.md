@@ -19,8 +19,8 @@ For a gentler introduction with more of the reasoning, see the
 ![Phases on a circle gather on two sides, line up as a grid, and drive a Neural ODE that draws an image](results/figures/hero.gif)
 
 *Each dot is an oscillator, placed and colored by its phase. The final phases are laid out as a
-grid, by the part of the image they feed, and drive the Neural ODE. These samples are hand-picked; typical ones are
-[below](#how-it-works). [Sharper video](results/figures/hero.mp4).*
+grid, by the part of the image they feed, and drive the Neural ODE. These samples are hand-picked;
+typical ones are [below](#how-it-works). [Sharper video](results/figures/hero.mp4).*
 
 ## Results
 
@@ -40,6 +40,12 @@ one. Its FID is twice as high, and it needs over six times more arithmetic.
 feature space. "Right class" is how often a classifier fitted to real photos recognizes the class
 that was asked for.*
 
+**The final phases are not tied to Un-0's own decoder.** Un-0 trained its oscillators and decoder
+end-to-end, and neither decoder is told the class, so everything it knows comes from the phases.
+Our oscillators start from Un-0's weights and are fine-tuned. Putting Un-0's original oscillators
+back, our decoder still draws the right class 94.7% of the time, at a distance of 0.0207. This is
+not fully independent, as our decoder learned from oscillators that began as Un-0's.
+
 On a regular computer, the conventional decoder is the better choice. There are two reasons to
 explore continuous-time models anyway:
 
@@ -47,8 +53,7 @@ explore continuous-time models anyway:
   is one too, then in principle the whole generator could run there. That is not tested here.
 - **Looped transformers**, which reuse one block to gain depth without adding parameters, are
   [increasingly successful](https://arxiv.org/abs/2502.05171). A residual loop has the form of an
-  Euler step, so more loops are analogous to a longer integration. They share a risk too: running
-  past the trained depth [can hurt](https://arxiv.org/abs/2610.14456).
+  Euler step, so more loops are analogous to a longer integration.
 
 ## How it works
 
@@ -106,11 +111,9 @@ higher learning rate.*
 <details>
 <summary><b>How the model was chosen</b>: 10 pilot runs, a semifinal and a final</summary>
 
-Each stage picks by validation distance only.
-
-1. **Pilot:** four Neural ODE decoders and the conventional one, at two learning rates, 300 steps each.
-2. **Semifinal:** the best three Neural ODE decoders and the conventional one, 1,000 steps each.
-3. **Final:** the best Neural ODE decoder and the conventional one, 4,000 steps each.
+The best three Neural ODEs of the pilot and the conventional decoder trained for 1,000 steps, and
+the best Neural ODE of those and the conventional decoder for 4,000. Each stage picks by validation
+distance only.
 
 ![Pilot loss curves](results/figures/pilot_curves.png)
 
@@ -164,8 +167,9 @@ memory, in about 22 hours.
 
 - **Short training, one seed per run.** Both decoders were still improving during the last 1,000
   steps, and small differences may not be meaningful.
-- **One integration method.** The weights are learned together with 20 Euler steps and [may rely on
-  them](https://arxiv.org/abs/2007.15386), so the solver cannot simply be swapped after training. Comparing methods, step counts and tolerances fairly would mean training a model for each.
+- **One integration method.** The weights are learned together with 20 Euler steps and
+  [may rely on them](https://arxiv.org/abs/2007.15386). Comparing solvers and tolerances fairly
+  would mean training a model for each, which was beyond this compute budget.
 - **The oscillators were pretrained with a conventional decoder**, which may favor that design.
 - **Validation and test share photos**, with different starting phases. FID uses the training
   photos.
@@ -198,7 +202,7 @@ src/kuramoto_neural_ode/
   losses.py      the drifting loss, and the distance we plot
   dino.py        DINOv2 features and their gradients
   train.py       the three training stages
-  evaluate.py    FID, step-size check, recordings for the animations
+  evaluate.py    FID, oscillator swap, recordings for the animations
   report.py      figures and the tables in this README
   hero.py        the animation at the top
 ```
